@@ -1,11 +1,13 @@
 import lotereya_data as ld
 
-tickets = []
-balance = 100
+data = ld.load_lottery()
+tickets = data["tickets"]
+tirage = data["tirage"]
 
-print("""
-Вы принимаете участие в лотерее. Купим билетики?
-""")
+balance = 100
+wins_set = set()
+
+print("Вы принимаете участие в лотерее. Купим билетики?")
 ld.show_help()
 
 while True:
@@ -24,6 +26,7 @@ while True:
                 continue
             balance -= cost
             ld.buy(tickets, qty)
+            ld.save_lottery({"tickets": tickets, "tirage": tirage})
             print(f"Куплено {qty} билетов. Баланс: {balance}")
         else:
             print("Введите корректное значение количества билетов")
@@ -35,9 +38,10 @@ while True:
             if number not in tickets:
                 print("У вас нет такого билета")
                 continue
-            if ld.draw(tickets, ld.wins, number):
-                ld.add_win(ld.wins_set, number)
-                balance += ld.wins[number]
+            if ld.draw(tickets, tirage, number):
+                ld.add_win(wins_set, number)
+                balance += tirage[number]
+                print(f"Да! Билет {number} выигрышный. Приз: {tirage[number]}")
                 print(f"Баланс после выигрыша: {balance}")
         else:
             print("Введите корректный номер билета")
@@ -48,48 +52,24 @@ while True:
     elif cmd == "report":
         print(f"Баланс: {balance}")
         print(f"Билеты: {tickets}")
-        print(f"Выигрышные билеты: {ld.wins_set or 'нет'}")
+        print(f"Выигрышные билеты: {list(ld.gen_winning_tickets(tickets, tirage))}")
+        print(f"Проигрышные билеты: {list(ld.gen_losing_tickets(tickets, tirage))}")
         print(f"Чётные билеты: {ld.even_tickets(tickets)}")
         print(f"Билеты+1: {ld.plus_one(tickets)}")
+        print(f"Статусы билетов: {ld.ticket_statuses(tickets, tirage)}")
+
+    elif cmd == "stats":
+        stats = ld.get_stats(tickets, tirage)
+        print(f"Всего билетов: {stats['total']}")
+        print(f"Выигрышных: {stats['wins']}")
+        print(f"Проигрышных: {stats['loses']}")
+        print(f"Суммарный приз: {stats['prize_total']}")
 
     elif cmd == "exit":
+        ld.save_lottery({"tickets": tickets, "tirage": tirage})
         break
 
     else:
         print("Неизвестная команда")
 
 print("До встречи!")
-
-# Блок тестов
-# import lotereya_data as ld
-#
-#
-# def test_buy():
-#     tickets = []
-#     result = ld.buy(tickets, 5)
-#     assert result == [1, 2, 3, 4, 6]
-#     assert len(result) == 5
-#
-#
-# def test_draw():
-#     tickets = [1, 2, 303]
-#     wins = {303: 100}
-#     assert ld.draw(tickets, wins, 303) is True
-#     assert ld.draw(tickets, wins, 1) is False
-#     assert ld.draw(tickets, wins, 999) is False
-#
-#
-# def test_add_win():
-#     s = set()
-#     assert ld.add_win(s, 303) == {303}
-#     assert ld.add_win(s, 777) == {303, 777}
-#
-#
-# def test_even_tickets():
-#     assert ld.even_tickets([1, 2, 3, 4, 5, 6]) == [2, 4, 6]
-#     assert ld.even_tickets([1, 3, 5]) == []
-#
-#
-# def test_plus_one():
-#     assert ld.plus_one([1, 2, 3]) == [2, 3, 4]
-# test_buy()
